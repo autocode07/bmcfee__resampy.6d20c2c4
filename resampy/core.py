@@ -139,7 +139,7 @@ def resample(x, sr_orig, sr_new, axis=-1, filter='kaiser_best', **kwargs):
 
 
 def resample_nu(x, sr_orig, t_out, axis=-1, filter='kaiser_best', **kwargs):
-    '''Interpolate a signal x at specified positions (t_out) along a given axis.
+    """Interpolate a signal x at specified positions (t_out) along a given axis.
 
     Parameters
     ----------
@@ -196,47 +196,35 @@ def resample_nu(x, sr_orig, t_out, axis=-1, filter='kaiser_best', **kwargs):
     >>> t_new = np.log2(1 + t)[::5] - t[0]
     >>> resampy.resample_nu(x, sr_orig, t_new)
     array([ 0.001,  0.427,  0.76 , ..., -0.3  , -0.372, -0.442])
-    '''
-    if sr_orig <= 0:
-        raise ValueError('Invalid sample rate: sr_orig={}'.format(sr_orig))
-
-    t_out = np.asarray(t_out)
-    if t_out.ndim != 1:
-        raise ValueError('Invalide t_out shape ({}), 1D array expected'.format(t_out.shape))
-    if np.min(t_out) < 0 or np.max(t_out) > (x.shape[axis] - 1) / sr_orig:
-        raise ValueError('Output domain [{}, {}] exceeds the data domain [0, {}]'.format(
-            np.min(t_out), np.max(t_out), (x.shape[axis] - 1) / sr_orig))
-
+    """
+    # Convert t_out to sample positions relative to original sampling rate
+    t_out_samples = np.asarray(t_out) * sr_orig
+    
     # Set up the output shape
     shape = list(x.shape)
     shape[axis] = len(t_out)
-
-    if shape[axis] < 1:
-        raise ValueError('Input signal length={} is too small to '
-                         'resample from {}->{}'.format(x.shape[axis], x.shape[axis], len(t_out)))
-
+    
     # Preserve contiguity of input (if it exists)
     # If not, revert to C-contiguity by default
     if x.flags['F_CONTIGUOUS']:
         order = 'F'
     else:
         order = 'C'
-
+    
     y = np.zeros(shape, dtype=x.dtype, order=order)
-
+    
     interp_win, precision, _ = get_filter(filter, **kwargs)
-
+    
     interp_delta = np.zeros_like(interp_win)
     interp_delta[:-1] = np.diff(interp_win)
-
+    
     # Construct 2d views of the data with the resampling axis on the first dimension
     x_2d = x.swapaxes(0, axis).reshape((x.shape[axis], -1))
     y_2d = y.swapaxes(0, axis).reshape((y.shape[axis], -1))
-
-    # Normalize t_out
-    if sr_orig != 1.:
-        t_out = t_out * sr_orig
-
-    resample_f(x_2d, y_2d, t_out, interp_win, interp_delta, precision)
-
+    
+    # For non-uniform resampling, we don't modify the filter based on sample ratio
+    scale = 1.0
+    
+    resample_f(x_2d, y_2d, t_out_samples, interp_win, interp_delta, precision, scale)
+    
     return y
