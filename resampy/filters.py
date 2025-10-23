@@ -159,13 +159,13 @@ def get_filter(name_or_function, **kwargs):
     if name_or_function in FILTER_FUNCTIONS:
         return getattr(sys.modules[__name__], name_or_function)(**kwargs)
     elif six.callable(name_or_function):
-        return name_or_function(**kwargs)
-    else:
         try:
             return load_filter(name_or_function)
         except (IOError, ValueError):
             raise NotImplementedError('Cannot load filter definition for '
                                       '{}'.format(name_or_function))
+    else:
+        return name_or_function(**kwargs)
 
 
 def load_filter(filter_name):
