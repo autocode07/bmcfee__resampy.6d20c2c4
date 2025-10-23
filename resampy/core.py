@@ -203,9 +203,9 @@ def resample_nu(x, sr_orig, t_out, axis=-1, filter='kaiser_best', **kwargs):
     t_out = np.asarray(t_out)
     if t_out.ndim != 1:
         raise ValueError('Invalide t_out shape ({}), 1D array expected'.format(t_out.shape))
-    if np.min(t_out) < 0 or np.max(t_out) > (x.shape[axis] - 1) / sr_orig:
+    if np.min(t_out) < 0 or np.max(t_out) > x.shape[axis] / sr_orig:
         raise ValueError('Output domain [{}, {}] exceeds the data domain [0, {}]'.format(
-            np.min(t_out), np.max(t_out), (x.shape[axis] - 1) / sr_orig))
+            np.min(t_out), np.max(t_out), x.shape[axis] / sr_orig))
 
     # Set up the output shape
     shape = list(x.shape)
